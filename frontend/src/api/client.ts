@@ -1,3 +1,5 @@
+import type { Vendor } from '../types';
+
 const API_BASE = 'http://localhost:5000/api/v1';
 
 // Get JWT token from storage
@@ -70,7 +72,18 @@ export const api = {
   },
 
   // Vendors
-  getVendors: () => api.request('/vendors'),
+  getVendors: async (): Promise<Vendor[]> => {
+    const vendors: (Omit<Vendor, 'rating' | 'gstNumber'> & {
+      rating: number | string;
+      gstNumber: string | null;
+    })[] = await api.request('/vendors');
+
+    return vendors.map(vendor => ({
+      ...vendor,
+      rating: Number(vendor.rating),
+      gstNumber: vendor.gstNumber ?? ''
+    }));
+  },
   createVendor: (vendor: any) => api.request('/vendors', {
     method: 'POST',
     body: JSON.stringify(vendor)

@@ -62,6 +62,32 @@ export const useAppState = () => {
     return () => unsubscribe();
   }, [backendMode]);
 
+  useEffect(() => {
+    if (!backendMode || state.currentUser) return;
+
+    const controller = new AbortController();
+    const checkHealth = async () => {
+      try {
+        const response = await fetch('http://localhost:5000/health', {
+          signal: controller.signal
+        });
+        const health = response.ok ? await response.json() : null;
+        if (!controller.signal.aborted) {
+          setBackendConnected(health?.status === 'ok' && health?.db === 'connected');
+        }
+      } catch {
+        if (!controller.signal.aborted) setBackendConnected(false);
+      }
+    };
+
+    void checkHealth();
+    const timer = window.setInterval(checkHealth, 10_000);
+    return () => {
+      window.clearInterval(timer);
+      controller.abort();
+    };
+  }, [backendMode, state.currentUser]);
+
   // Sync with MySQL backend
   const fetchBackendData = async () => {
     try {
